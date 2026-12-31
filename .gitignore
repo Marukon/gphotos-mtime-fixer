@@ -1,0 +1,21 @@
+# Rust & Cargo
+/target
+Cargo.lock
+
+# Node & Vite
+/node_modules
+/dist
+*.local
+
+# Tauri generated mobile projects & build artifacts
+/src-tauri/target
+/src-tauri/gen
+/crates/tauri-plugin-android-bridge/android/.gradle
+/crates/tauri-plugin-android-bridge/android/build
+
+# IDE & OS
+.DS_Store
+Thumbs.db
+.vscode/
+.idea/
+*.iml

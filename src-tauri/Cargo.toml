@@ -1,0 +1,22 @@
+[package]
+name = "gphotos-mtime-fixer"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+description = "Cross-platform GUI tool to fix Google Photos mtime on Windows & Android"
+
+[lib]
+name = "gphotos_mtime_fixer_lib"
+crate-type = ["staticlib", "cdylib", "rlib"]
+
+[build-dependencies]
+tauri-build = { version = "2", features = [] }
+
+[dependencies]
+photo-fixer-core = { path = "../crates/photo-fixer-core" }
+tauri-plugin-android-bridge = { path = "../crates/tauri-plugin-android-bridge" }
+tauri = { version = "2", features = [] }
+tauri-plugin-dialog = "2"
+serde = { workspace = true }
+serde_json = { workspace = true }
+chrono = { workspace = true }

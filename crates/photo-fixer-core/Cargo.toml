@@ -1,0 +1,29 @@
+[package]
+name = "photo-fixer-core"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+description = "Cross-platform core engine for fixing Google Photos mtime during ZIP extraction or batch directory scanning"
+
+[dependencies]
+chrono = { workspace = true }
+serde = { workspace = true }
+serde_json = { workspace = true }
+thiserror = { workspace = true }
+rayon = { workspace = true }
+walkdir = { workspace = true }
+regex = { workspace = true }
+filetime = { workspace = true }
+kamadak-exif = { workspace = true }
+zip = { workspace = true }
+encoding_rs = { workspace = true }
+
+[target.'cfg(windows)'.dependencies]
+windows-sys = { version = "0.59", features = [
+    "Win32_Foundation",
+    "Win32_Storage_FileSystem",
+    "Win32_Security",
+] }
+
+[dev-dependencies]
+tempfile = "3"
