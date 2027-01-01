@@ -11,10 +11,16 @@ import android.os.Environment
 import android.provider.DocumentsContract
 import android.provider.MediaStore
 import android.provider.OpenableColumns
+import android.content.res.Configuration
 import android.provider.Settings
+import android.view.View
+import android.webkit.WebView
 import androidx.activity.result.ActivityResult
 import androidx.core.app.ActivityCompat
 import androidx.core.content.ContextCompat
+import androidx.core.view.ViewCompat
+import androidx.core.view.WindowInsetsCompat
+import androidx.core.view.WindowInsetsControllerCompat
 import app.tauri.annotation.ActivityCallback
 import app.tauri.annotation.Command
 import app.tauri.annotation.InvokeArg
@@ -47,6 +53,30 @@ class AndroidBridgePlugin(private val activity: Activity) : Plugin(activity) {
             "com.android.providers.media.module",
             "com.google.android.providers.media.module"
         )
+    }
+
+    override fun load(webView: WebView) {
+        super.load(webView)
+        // Ensure Android 15/16 edge-to-edge system bars & punch-hole/island cutouts
+        // never overlap the WebView UI across all OEM skins.
+        activity.runOnUiThread {
+            val contentView = activity.findViewById<View>(android.R.id.content) ?: return@runOnUiThread
+            val isNight = (activity.resources.configuration.uiMode and Configuration.UI_MODE_NIGHT_MASK) ==
+                Configuration.UI_MODE_NIGHT_YES
+            contentView.setBackgroundColor(if (isNight) 0xFF101413.toInt() else 0xFFF5F6F3.toInt())
+            val controller = WindowInsetsControllerCompat(activity.window, contentView)
+            controller.isAppearanceLightStatusBars = !isNight
+            controller.isAppearanceLightNavigationBars = !isNight
+
+            ViewCompat.setOnApplyWindowInsetsListener(contentView) { view, windowInsets ->
+                val bars = windowInsets.getInsets(
+                    WindowInsetsCompat.Type.systemBars() or WindowInsetsCompat.Type.displayCutout()
+                )
+                view.setPadding(bars.left, bars.top, bars.right, bars.bottom)
+                WindowInsetsCompat.CONSUMED
+            }
+            ViewCompat.requestApplyInsets(contentView)
+        }
     }
 
     @Command

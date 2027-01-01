@@ -358,7 +358,7 @@ function renderHomeView(): string {
 
   return `
     <div class="page-header">
-      <div>
+      <div class="page-header-copy">
         <h1 class="page-title">修复谷歌相册文件时间</h1>
         <p class="page-subtitle">仅修改文件系统时间戳（mtime / 创建时间），严格保留图片与视频原始字节，绝不改动 EXIF。</p>
       </div>
@@ -369,7 +369,7 @@ function renderHomeView(): string {
         ? `<div class="banner banner-info">
             <div class="banner-content">
               <strong>当前为浏览器界面预览模式</strong>
-              <span>打包为 Windows 安装包或 Android APK 后，将自动调用本地 Rust 引擎与系统原生文件选择器。</span>
+              <span>在 Windows 绿色版或 Android APK 中运行时，将自动调用本地 Rust 引擎与系统原生文件选择器。</span>
             </div>
           </div>`
         : ''
@@ -390,7 +390,7 @@ function renderHomeView(): string {
     <div class="stack">
       <section class="panel" aria-labelledby="mode-section-title">
         <div class="panel-header">
-          <div>
+          <div class="panel-header-text">
             <h2 class="panel-title" id="mode-section-title">1. 选择工作模式</h2>
             <p class="panel-hint">Android 端强烈推荐使用模式一，边解压边写入可完全绕开 FUSE 限制，免 Root 生效。</p>
           </div>
@@ -416,7 +416,7 @@ function renderHomeView(): string {
 
       <section class="panel" aria-labelledby="path-section-title">
         <div class="panel-header">
-          <div>
+          <div class="panel-header-text">
             <h2 class="panel-title" id="path-section-title">2. 选择文件与目录</h2>
             <p class="panel-hint">全面兼容中文路径、空格目录及多层嵌套子文件夹。</p>
           </div>
@@ -456,16 +456,16 @@ function renderHomeView(): string {
 
       <section class="panel" aria-labelledby="opts-section-title">
         <div class="panel-header">
-          <div>
+          <div class="panel-header-text">
             <h2 class="panel-title" id="opts-section-title">3. 识别策略与安全选项</h2>
             <p class="panel-hint">默认开启“仅预览”和“已知文件名优先”，安全可控且扫描速度极快。</p>
           </div>
           <div class="segmented" role="group" aria-label="时间推断优先级">
             <button type="button" data-strategy="filename_first" class="${state.options.strategy === 'filename_first' ? 'active' : ''}">
-              极速优先（文件名 → 元数据）
+              极速优先（文件名）
             </button>
             <button type="button" data-strategy="metadata_first" class="${state.options.strategy === 'metadata_first' ? 'active' : ''}">
-              精准优先（元数据 → 文件名）
+              精准优先（元数据）
             </button>
           </div>
         </div>
@@ -473,7 +473,7 @@ function renderHomeView(): string {
         <div class="switch-list">
           <div class="switch-row">
             <div class="switch-info">
-              <span class="switch-title">${icons.eye} 仅预览（Dry-Run，不写入磁盘）</span>
+              <span class="switch-title">${icons.eye}<span class="switch-title-text">仅预览（不写入磁盘）</span></span>
               <span class="switch-desc">先在结果表格中核对“识别来源 / 原时间 / 目标时间”，确认无误后再一键执行。</span>
             </div>
             <label class="toggle" aria-label="仅预览模式开关">
@@ -484,8 +484,8 @@ function renderHomeView(): string {
 
           <div class="switch-row">
             <div class="switch-info">
-              <span class="switch-title">${icons.refresh} 修复后自动扫描系统媒体库（Android）</span>
-              <span class="switch-desc">调用 MediaScannerConnection.scanFile() 立即刷新系统相册排序，免重启、免 Root。</span>
+              <span class="switch-title">${icons.refresh}<span class="switch-title-text">修复后自动扫描媒体库（Android）</span></span>
+              <span class="switch-desc">自动调用系统 MediaScanner 立即刷新相册排序，免重启、免 Root。</span>
             </div>
             <label class="toggle" aria-label="自动扫描媒体库">
               <input type="checkbox" id="sw-auto-scan" ${state.autoScanMedia ? 'checked' : ''} />
@@ -495,8 +495,8 @@ function renderHomeView(): string {
 
           <div class="switch-row">
             <div class="switch-info">
-              <span class="switch-title">${icons.bolt} Root 回退增强（仅遇到 FUSE 权限拦截时启用）</span>
-              <span class="switch-desc">当修复已存在文件触发 Operation not permitted 时，自动回退至 /data/media/0/... 真实路径修改。</span>
+              <span class="switch-title">${icons.bolt}<span class="switch-title-text">Root 回退增强（可选）</span></span>
+              <span class="switch-desc">当修复已存在文件触发 FUSE 权限拦截时，自动回退至 /data/media/0/ 真实路径修改。</span>
             </div>
             <label class="toggle" aria-label="Root回退增强">
               <input type="checkbox" id="sw-root-fallback" ${state.options.enable_root_fallback ? 'checked' : ''} />
@@ -562,14 +562,14 @@ function renderResultsView(): string {
 
   return `
     <div class="page-header">
-      <div>
+      <div class="page-header-copy">
         <h1 class="page-title">${state.lastRunWasDry ? '时间推断预览（未写入磁盘）' : '执行结果报告'}</h1>
         <p class="page-subtitle">
           共处理 ${s.total_files} 个媒体文件 · 耗时 ${s.elapsed_ms} ms
           ${state.lastMediaScanText ? ` · ${escapeHtml(state.lastMediaScanText)}` : ''}
         </p>
       </div>
-      <div style="display: flex; gap: 10px; flex-wrap: wrap;">
+      <div class="page-header-actions">
         ${
           s.unrecognized > 0
             ? `<button type="button" class="btn btn-secondary" id="btn-export-csv">${icons.download} 导出未识别列表 (${s.unrecognized})</button>`
@@ -701,7 +701,7 @@ function renderSettingsView(): string {
   const shift = state.options.timezone_shift_minutes;
   return `
     <div class="page-header">
-      <div>
+      <div class="page-header-copy">
         <h1 class="page-title">设置与平台工具</h1>
         <p class="page-subtitle">配置推断顺序、时区偏移微调、外观主题及 Android 系统媒体库维护工具。</p>
       </div>
@@ -709,8 +709,8 @@ function renderSettingsView(): string {
 
     <div class="stack">
       <section class="panel">
-        <div class="panel-header">
-          <div>
+        <div class="panel-header" style="margin-bottom: 0;">
+          <div class="panel-header-text">
             <h2 class="panel-title">外观与主题</h2>
             <p class="panel-hint">自动适配 Windows 与 Android 深浅色系统设置，也可手动切换。</p>
           </div>
@@ -724,14 +724,16 @@ function renderSettingsView(): string {
 
       <section class="panel">
         <div class="panel-header">
-          <div>
-            <h2 class="panel-title">${icons.clock} 时区偏移微调</h2>
+          <div class="panel-header-text">
+            <h2 class="panel-title">${icons.clock}<span>时区偏移微调</span></h2>
             <p class="panel-hint">若遇到相机时钟偏差或跨时区导出导致整体快/慢数小时，可在此统一加减分钟数（默认 0）。</p>
           </div>
         </div>
         <div class="tz-controls">
-          <label for="input-tz-shift" style="font-size: 13px; font-weight: 550;">偏移量（分钟）：</label>
-          <input id="input-tz-shift" class="tz-input" type="number" step="30" min="-1440" max="1440" value="${shift}" />
+          <div class="tz-input-row">
+            <label for="input-tz-shift" style="font-size: 13px; font-weight: 550;">偏移量（分钟）：</label>
+            <input id="input-tz-shift" class="tz-input" type="number" step="30" min="-1440" max="1440" value="${shift}" />
+          </div>
           <div class="preset-chips">
             <button type="button" class="chip" data-tz-preset="-480">-8 小时</button>
             <button type="button" class="chip" data-tz-preset="-60">-1 小时</button>
@@ -744,7 +746,7 @@ function renderSettingsView(): string {
 
       <section class="panel">
         <div class="panel-header">
-          <div>
+          <div class="panel-header-text">
             <h2 class="panel-title">文件系统与解压选项</h2>
             <p class="panel-hint">控制 Windows 创建时间同步及 Takeout 伴随 JSON 文件处理行为。</p>
           </div>
@@ -752,8 +754,8 @@ function renderSettingsView(): string {
         <div class="switch-list">
           <div class="switch-row">
             <div class="switch-info">
-              <span class="switch-title">Windows 同步修改创建时间 (CreationTime)</span>
-              <span class="switch-desc">通过 Win32 SetFileTime (FILE_WRITE_ATTRIBUTES) 同时更新创建与修改时间，不触碰文件数据。</span>
+              <span class="switch-title"><span class="switch-title-text">Windows 同步修改创建时间 (CreationTime)</span></span>
+              <span class="switch-desc">通过 Win32 SetFileTime 仅写文件时间属性，同步更新创建与修改时间，不触碰文件数据。</span>
             </div>
             <label class="toggle">
               <input type="checkbox" id="sw-win-ctime" ${state.options.set_creation_time_windows ? 'checked' : ''} />
@@ -763,7 +765,7 @@ function renderSettingsView(): string {
 
           <div class="switch-row">
             <div class="switch-info">
-              <span class="switch-title">ZIP 解压时跳过写入 Takeout .json 伴随文件</span>
+              <span class="switch-title"><span class="switch-title-text">ZIP 解压时跳过写入 Takeout .json 伴随文件</span></span>
               <span class="switch-desc">核心引擎仍会在内存中读取 ZIP 内的 .json 兜底时间，开启后不会在目标相册留下多余的 .json 文件。</span>
             </div>
             <label class="toggle">
@@ -776,16 +778,16 @@ function renderSettingsView(): string {
 
       <section class="panel">
         <div class="panel-header">
-          <div>
+          <div class="panel-header-text">
             <h2 class="panel-title">Android 专属维护工具</h2>
             <p class="panel-hint">日常推荐免 Root 方案（所有文件权限 + MediaScanner）。仅在系统相册缓存顽固错乱时使用 Root 重建。</p>
           </div>
         </div>
 
         <div class="switch-list">
-          <div class="switch-row">
+          <div class="tool-row">
             <div class="switch-info">
-              <span class="switch-title">所有文件访问权限 (MANAGE_EXTERNAL_STORAGE)</span>
+              <span class="switch-title"><span class="switch-title-text">所有文件访问权限</span></span>
               <span class="switch-desc">状态：${state.platform.isAndroid ? (state.platform.storageGranted ? '已授权' : '未授权') : '当前非 Android 端（无需申请）'}</span>
             </div>
             <button type="button" class="btn btn-secondary" id="btn-settings-storage" ${!state.platform.isAndroid ? 'disabled' : ''}>
@@ -793,10 +795,10 @@ function renderSettingsView(): string {
             </button>
           </div>
 
-          <div class="switch-row">
+          <div class="tool-row">
             <div class="switch-info">
-              <span class="switch-title">重建媒体库索引（需 Root）</span>
-              <span class="switch-desc">自动识别 com.android.providers.media.module 或 com.google.android.providers.media.module（跳过 .overlay），二次确认后清理缓存。</span>
+              <span class="switch-title"><span class="switch-title-text">重建媒体库索引（需 Root）</span></span>
+              <span class="switch-desc">自动识别系统媒体存储包名（跳过 .overlay），二次确认后执行 pm clear 清理缓存。</span>
             </div>
             <button type="button" class="btn btn-danger" id="btn-rebuild-mediastore">
               重建媒体库索引（需 Root）

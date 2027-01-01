@@ -49,12 +49,14 @@ cargo test -p photo-fixer-core
 npm install
 npm run dev
 
-# 3. 本地构建桌面端 (Tauri v2)
-npx tauri build
+# 3. 本地构建 Windows 绿色单文件版（不生成安装包）
+npx tauri build --no-bundle
 
 # 4. 本地构建 Android APK（需安装 Android SDK / NDK 与 aarch64-linux-android target）
 npx tauri android init
 npx tauri android build --apk --target aarch64
 ```
 
-也可以直接前往仓库的 **GitHub Actions** 页面下载自动编译好的 Windows 安装包与已签名 Android APK。
+也可以前往仓库 **GitHub Actions**：
+- `CI Build (Windows Portable & Android APK)`：每次提交自动编译 **Windows 绿色单文件版 `.exe`** 与 **已签名 Android `.apk`**。
+- `Manual Release (Windows Portable & Android APK)`：点击 **Run workflow** 手动输入版本号（如 `v0.1.0`），自动编译并创建 GitHub Release，附带 Windows 绿色版 `.exe`、Android `.apk` 与 `SHA256SUMS.txt`。

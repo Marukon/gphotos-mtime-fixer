@@ -1,15 +1,11 @@
-name: Build Windows & Android GUI
+name: CI Build (Windows Portable & Android APK)
 
 on:
   push:
     branches: [main]
-    tags: ['v*']
   pull_request:
     branches: [main]
   workflow_dispatch:
-
-permissions:
-  contents: write
 
 jobs:
   core-tests:
@@ -39,7 +35,7 @@ jobs:
           npm run build
 
   build-windows:
-    name: Build Windows GUI (.exe / .msi)
+    name: Build Windows Portable (.exe)
     needs: core-tests
     runs-on: windows-latest
     steps:
@@ -60,27 +56,24 @@ jobs:
       - name: Install frontend dependencies
         run: npm ci
 
-      - name: Build Tauri Windows release bundle
-        run: npx tauri build
+      - name: Build Windows portable single-file binary (no installer)
+        run: npx tauri build --no-bundle
 
-      - name: Collect Windows artifacts
+      - name: Collect Windows portable executable
         shell: pwsh
         run: |
           New-Item -ItemType Directory -Force -Path release-artifacts | Out-Null
           Copy-Item "target/release/gphotos-mtime-fixer.exe" "release-artifacts/GPhotos-Time-Fixer-Windows-Portable.exe"
-          Get-ChildItem "target/release/bundle" -Recurse -Include *.exe,*.msi | ForEach-Object {
-            Copy-Item $_.FullName "release-artifacts/"
-          }
           Get-ChildItem "release-artifacts"
 
-      - name: Upload Windows artifacts
+      - name: Upload Windows portable artifact
         uses: actions/upload-artifact@v4
         with:
-          name: GPhotos-Time-Fixer-Windows
-          path: release-artifacts/*
+          name: GPhotos-Time-Fixer-Windows-Portable
+          path: release-artifacts/GPhotos-Time-Fixer-Windows-Portable.exe
 
   build-android:
-    name: Build Android GUI (.apk)
+    name: Build Android APK (arm64-v8a)
     needs: core-tests
     runs-on: ubuntu-latest
     steps:
@@ -128,8 +121,14 @@ jobs:
       - name: Build Android Release APK (arm64-v8a)
         run: npx tauri android build --apk --target aarch64
 
-      - name: Align & Sign Android APK for direct sideloading
+      - name: Align & Sign Android Release APK (Persistent Keystore)
+        env:
+          ANDROID_KEYSTORE_BASE64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
+          ANDROID_KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
+          ANDROID_KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
+          ANDROID_KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
         run: |
+          set -euo pipefail
           mkdir -p release-artifacts
           APK_PATH=$(find src-tauri/gen/android/app/build/outputs/apk -type f -name "*.apk" | head -n 1)
           echo "Built APK: $APK_PATH"
@@ -138,31 +137,30 @@ jobs:
             exit 1
           fi
 
+          if [ -z "${ANDROID_KEYSTORE_BASE64:-}" ]; then
+            echo "Error: ANDROID_KEYSTORE_BASE64 secret is not configured!"
+            exit 1
+          fi
+
+          trap 'rm -f /tmp/release.p12 /tmp/aligned.apk' EXIT
+          printf '%s' "$ANDROID_KEYSTORE_BASE64" | base64 --decode > /tmp/release.p12
+
           BUILD_TOOLS=$(ls -d "$ANDROID_HOME/build-tools/"* | sort -V | tail -n 1)
           echo "Using build-tools: $BUILD_TOOLS"
-          keytool -genkeypair -v \
-            -keystore /tmp/release.jks \
-            -storepass android123 \
-            -keypass android123 \
-            -alias gphotosfixer \
-            -keyalg RSA \
-            -keysize 2048 \
-            -validity 10000 \
-            -dname "CN=GPhotos Time Fixer, OU=Marukon, O=OpenSource, L=Web, S=Web, C=CN"
-
           "$BUILD_TOOLS/zipalign" -v -p 4 "$APK_PATH" /tmp/aligned.apk
           "$BUILD_TOOLS/apksigner" sign \
-            --ks /tmp/release.jks \
-            --ks-pass pass:android123 \
-            --key-pass pass:android123 \
-            --ks-key-alias gphotosfixer \
+            --ks /tmp/release.p12 \
+            --ks-type PKCS12 \
+            --ks-pass env:ANDROID_KEYSTORE_PASSWORD \
+            --key-pass env:ANDROID_KEY_PASSWORD \
+            --ks-key-alias "$ANDROID_KEY_ALIAS" \
             --out release-artifacts/GPhotos-Time-Fixer-Android-arm64.apk \
             /tmp/aligned.apk
-          "$BUILD_TOOLS/apksigner" verify release-artifacts/GPhotos-Time-Fixer-Android-arm64.apk
+          "$BUILD_TOOLS/apksigner" verify --print-certs release-artifacts/GPhotos-Time-Fixer-Android-arm64.apk
           ls -lh release-artifacts/
 
       - name: Upload Android APK artifact
         uses: actions/upload-artifact@v4
         with:
           name: GPhotos-Time-Fixer-Android-APK
-          path: release-artifacts/*.apk
+          path: release-artifacts/GPhotos-Time-Fixer-Android-arm64.apk
